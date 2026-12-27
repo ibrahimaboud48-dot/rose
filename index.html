@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- إعدادات معاينة الرابط عند مشاركته (Open Graph) -->
+  <meta property="og:title" content="لـ روز حبش — رسالة تفتح بموعدها" />
+  <meta property="og:description" content="في شي إلك... بينفتح أول دقيقة بـ ٢٠٢٧" />
+  <meta property="og:type" content="website" />
+
+  <title>لـ روز حبش — رسالة مؤجلة</title>
+
+  <style>
+    :root {
+      --bg-1: #082922;
+      --bg-2: #0f4c3a;
+      --card: #0b1622;
+      --gold: #f0d38c;
+      --text: #f3f6f8;
+      --muted: #b7c6c2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-2), var(--bg-1));
+      color: var(--text);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid rgba(240, 211, 140, 0.45);
+      border-radius: 22px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .recipient {
+      color: var(--gold);
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .year-badge {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 22px;
+      line-height: 1.6;
+    }
+
+    .countdown {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .unit {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 12px 6px;
+    }
+
+    .unit span {
+      display: block;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .unit small {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .note {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .message-box {
+      display: none;
+      background: rgba(240, 211, 140, 0.08);
+      border: 1px solid rgba(240, 211, 140, 0.35);
+      border-radius: 16px;
+      padding: 20px;
+      line-height: 1.95;
+      font-size: 1.03rem;
+      white-space: pre-line;
+      text-align: right;
+    }
+
+    .message-box.unlocked {
+      display: block;
+    }
+
+    .preview-btn {
+      margin-top: 14px;
+      background: transparent;
+      color: var(--gold);
+      border: 1px solid rgba(240, 211, 140, 0.45);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="recipient" id="recipientLabel">لـ روز حبش</div>
+    <div class="year-badge" id="yearLabel">٢٠٢٧</div>
+    <p class="subtitle" id="subtitleLabel">في شي إلك... بينفتح أول دقيقة بـ ٢٠٢٧</p>
+
+    <section id="lockedView">
+      <div class="countdown" aria-live="polite">
+        <div class="unit"><span id="days">00</span><small>أيام</small></div>
+        <div class="unit"><span id="hours">00</span><small>ساعات</small></div>
+        <div class="unit"><span id="minutes">00</span><small>دقائق</small></div>
+        <div class="unit"><span id="seconds">00</span><small>ثواني</small></div>
+      </div>
+      <p class="note">تُفتح الرسالة تلقائياً عند وصول الموعد.</p>
+      <button type="button" class="preview-btn" id="previewBtn">اختبار شكل الرسالة (لك فقط)</button>
+    </section>
+
+    <section class="message-box" id="messageBox"></section>
+  </main>
+
+  <script>
+    const CONFIG = {
+      recipientName: "روز حبش",
+      yearText: "٢٠٢٧",
+      subtitleLocked: "في شي إلك... بينفتح أول دقيقة بـ ٢٠٢٧",
+      unlockAt: "2027-01-01T00:01:00+03:00",
+      secretMessage:
+        "كل عام وانت بالف خير... صح ما الي بعرفك غير سنتين بس هدول السنتين كانو بالنسبة الي سنيين...\n" +
+        "بتمنالك سنة تكون حلوة ومليانة خير ومحبة لانك مابتستاهلي غير هيك...\n" +
+        "وحابب قلك اني فخور بكل انجاز قد ماكان صغير حققتيه بالسنة الي فاتت وبكل فرحة صنعتيها وبكل ضحكة رسمتيها على وجه طفل...\n" +
+        "ممنون من كل قلبي للايام الي خلتني انحظ برفيقة متل روز..."
+    };
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const targetTime = new Date(CONFIG.unlockAt).getTime();
+      const recipientLabel = document.getElementById("recipientLabel");
+      const yearLabel = document.getElementById("yearLabel");
+      const subtitleLabel = document.getElementById("subtitleLabel");
+      const lockedView = document.getElementById("lockedView");
+      const messageBox = document.getElementById("messageBox");
+      const previewBtn = document.getElementById("previewBtn");
+
+      recipientLabel.textContent = `لـ ${CONFIG.recipientName}`;
+      yearLabel.textContent = CONFIG.yearText;
+      subtitleLabel.textContent = CONFIG.subtitleLocked;
+      messageBox.textContent = CONFIG.secretMessage;
+
+      const pad = (n) => String(Math.max(0, n)).padStart(2, "0");
+
+      function unlockMessage() {
+        lockedView.style.display = "none";
+        subtitleLabel.textContent = "تم فتح الرسالة 🎉";
+        messageBox.classList.add("unlocked");
+      }
+
+      previewBtn.addEventListener("click", () => {
+        unlockMessage();
+        clearInterval(timer);
+      });
+
+      function updateCountdown() {
+        const now = Date.now();
+        const diff = targetTime - now;
+
+        if (Number.isNaN(targetTime)) {
+          subtitleLabel.textContent = "خطأ في صيغة التاريخ داخل CONFIG.unlockAt";
+          return;
+        }
+
+        if (diff <= 0) {
+          unlockMessage();
+          clearInterval(timer);
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        document.getElementById("days").textContent = pad(days);
+        document.getElementById("hours").textContent = pad(hours);
+        document.getElementById("minutes").textContent = pad(minutes);
+        document.getElementById("seconds").textContent = pad(seconds);
+      }
+
+      updateCountdown();
+      const timer = setInterval(updateCountdown, 1000);
+    });
+  </script>
+</body>
+</html>
