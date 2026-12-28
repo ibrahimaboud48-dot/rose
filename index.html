@@ -14,10 +14,10 @@
     :root {
       --bg-1: #082922;
       --bg-2: #0f4c3a;
-      --card: rgba(11, 22, 34, 0.92);
+      --card: rgba(11, 22, 34, 0.62);
       --gold: #f0d38c;
       --text: #f3f6f8;
-      --muted: #b7c6c2;
+      --muted: #d6e2df;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -30,19 +30,20 @@
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
       color: var(--text);
       background:
-        linear-gradient(rgba(8, 41, 34, 0.72), rgba(11, 22, 34, 0.85)),
+        linear-gradient(rgba(8, 41, 34, 0.42), rgba(11, 22, 34, 0.52)),
         url("rose.jpg") center / cover no-repeat fixed;
     }
 
     .card {
       position: relative;
-      overflow: hidden;
       width: 100%;
       max-width: 440px;
       background: var(--card);
-      border: 1px solid rgba(240, 211, 140, 0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(240, 211, 140, 0.5);
       border-radius: 22px;
-      padding: 84px 24px 34px;
+      padding: 88px 24px 34px;
       text-align: center;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
@@ -59,6 +60,22 @@
       z-index: 1;
     }
 
+    /* ملصق روز الأنمي على الزاوية العلوية اليمنى (أو اليسرى) */
+    .rose-sticker {
+      position: absolute;
+      top: -38px;
+      left: -22px;
+      width: 96px;
+      height: auto;
+      z-index: 10;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+      transform: rotate(-8deg);
+      transition: transform 0.3s ease;
+    }
+    .rose-sticker:hover {
+      transform: rotate(-4deg) scale(1.05);
+    }
+
     /* حبل أضواء في أعلى البطاقة */
     .string-lights {
       position: absolute;
@@ -68,295 +85,22 @@
       height: 46px;
     }
 
-    /* حركة سانتا الخفيفة تحت حبل الأضواء */
+    /* حركة سانتا الخفيفة */
     .santa-wrap {
       position: absolute;
-      top: 30px;
+      top: 32px;
       left: 0;
-      width: 72px;
+      width: 68px;
       animation: santaGlide 9s ease-in-out infinite alternate;
     }
 
     @keyframes santaGlide {
-      0% { transform: translateX(10px) translateY(0px) rotate(-2deg); }
-      50% { transform: translateX(160px) translateY(-4px) rotate(2deg); }
-      100% { transform: translateX(305px) translateY(0px) rotate(-2deg); }
+      0% { transform: translateX(12px) translateY(0px) rotate(-2deg); }
+      50% { transform: translateX(155px) translateY(-4px) rotate(2deg); }
+      100% { transform: translateX(295px) translateY(0px) rotate(-2deg); }
     }
 
     /* الشجرة المضيئة في أسفل اليمين */
     .tree-wrap {
       position: absolute;
-      bottom: 8px;
-      right: 10px;
-      width: 68px;
-      opacity: 0.95;
-    }
-
-    .bulb-1 { animation: bulbBlink 1.3s ease-in-out infinite; }
-    .bulb-2 { animation: bulbBlink 1.7s ease-in-out 0.35s infinite; }
-    .bulb-3 { animation: bulbBlink 1.5s ease-in-out 0.7s infinite; }
-    .star-glow {
-      transform-origin: center;
-      animation: starPulse 2.2s ease-in-out infinite;
-    }
-
-    @keyframes bulbBlink {
-      0%, 100% { opacity: 0.35; filter: drop-shadow(0 0 0px currentColor); }
-      50% { opacity: 1; filter: drop-shadow(0 0 6px currentColor); }
-    }
-
-    @keyframes starPulse {
-      0%, 100% { transform: scale(0.95); opacity: 0.8; }
-      50% { transform: scale(1.12); opacity: 1; }
-    }
-
-    .recipient { color: var(--gold); font-size: 1.1rem; margin-bottom: 10px; font-weight: 600; }
-    .year-badge { font-size: 2.6rem; font-weight: 800; color: var(--gold); letter-spacing: 2px; margin-bottom: 8px; }
-    .subtitle { color: var(--muted); font-size: 0.95rem; margin-bottom: 22px; line-height: 1.6; }
-
-    .countdown { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
-    .unit { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 12px 6px; }
-    .unit span { display: block; font-size: 1.5rem; font-weight: 700; color: var(--gold); }
-    .unit small { color: var(--muted); font-size: 0.78rem; }
-    .note { font-size: 0.82rem; color: var(--muted); }
-
-    .message-box {
-      display: none;
-      background: rgba(240, 211, 140, 0.08);
-      border: 1px solid rgba(240, 211, 140, 0.35);
-      border-radius: 16px;
-      padding: 20px;
-      line-height: 1.95;
-      font-size: 1.03rem;
-      white-space: pre-line;
-      text-align: right;
-    }
-
-    .message-box.unlocked { display: block; }
-
-    .actions-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .preview-btn {
-      background: transparent;
-      color: var(--muted);
-      border: 1px dashed rgba(240, 211, 140, 0.45);
-      border-radius: 12px;
-      padding: 8px 14px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-
-    .preview-btn.active {
-      color: var(--gold);
-      border-style: solid;
-    }
-
-    @media (max-width: 460px) {
-      @keyframes santaGlide {
-        0% { transform: translateX(8px) translateY(0px) rotate(-2deg); }
-        50% { transform: translateX(118px) translateY(-3px) rotate(2deg); }
-        100% { transform: translateX(230px) translateY(0px) rotate(-2deg); }
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      body { background-attachment: scroll; }
-      .santa-wrap, .bulb-1, .bulb-2, .bulb-3, .star-glow { animation: none; }
-    }
-  </style>
-</head>
-<body>
-  <main class="card">
-    <div class="fx-layer" aria-hidden="true">
-      <!-- حبل أضواء متلألئ -->
-      <svg class="string-lights" viewBox="0 0 440 46" preserveAspectRatio="none" fill="none">
-        <path d="M0 8 Q55 34 110 12 T220 14 T330 12 T440 8" stroke="rgba(240,211,140,0.45)" stroke-width="2" />
-        <circle class="bulb-1" cx="44" cy="22" r="4" fill="#ff595e" style="color:#ff595e" />
-        <circle class="bulb-2" cx="110" cy="14" r="4" fill="#ffca3a" style="color:#ffca3a" />
-        <circle class="bulb-3" cx="166" cy="25" r="4" fill="#8ac926" style="color:#8ac926" />
-        <circle class="bulb-1" cx="220" cy="15" r="4" fill="#6ec6ff" style="color:#6ec6ff" />
-        <circle class="bulb-2" cx="276" cy="25" r="4" fill="#ff9f1c" style="color:#ff9f1c" />
-        <circle class="bulb-3" cx="330" cy="14" r="4" fill="#ff595e" style="color:#ff595e" />
-        <circle class="bulb-1" cx="390" cy="22" r="4" fill="#ffca3a" style="color:#ffca3a" />
-      </svg>
-
-      <!-- سانتا متحرك -->
-      <svg class="santa-wrap" viewBox="0 0 120 70" fill="none">
-        <path d="M10 52 Q36 58 66 50" stroke="#f0d38c" stroke-width="2.5" stroke-linecap="round" />
-        <circle cx="84" cy="34" r="14" fill="#d64045" />
-        <circle cx="84" cy="24" r="7" fill="#ffd6c2" />
-        <path d="M75 21 Q84 8 96 19 Z" fill="#d64045" />
-        <circle cx="97" cy="19" r="3.5" fill="#ffffff" />
-        <circle cx="84" cy="13" r="3.5" fill="#ffffff" />
-        <path d="M78 27 Q84 34 90 27" fill="#ffffff" />
-        <circle cx="82" cy="23" r="1.3" fill="#111" />
-        <circle cx="87" cy="23" r="1.3" fill="#111" />
-        <rect x="74" y="37" width="20" height="4" rx="2" fill="#1e293b" />
-        <rect x="81" y="36.5" width="6" height="5" rx="1" fill="#f0d38c" />
-      </svg>
-
-      <!-- شجرة عيد ميلاد مضيئة -->
-      <svg class="tree-wrap" viewBox="0 0 90 110" fill="none">
-        <rect x="39" y="88" width="12" height="14" rx="2" fill="#7c4a2d" />
-        <polygon points="45,14 22,52 68,52" fill="#156b4f" />
-        <polygon points="45,32 16,70 74,70" fill="#1b825f" />
-        <polygon points="45,50 12,90 78,90" fill="#1f9970" />
-        <polygon class="star-glow" points="45,4 48,11 56,11 50,16 52,23 45,19 38,23 40,16 34,11 42,11" fill="#f0d38c" />
-        <circle class="bulb-1" cx="35" cy="46" r="3.2" fill="#ff595e" style="color:#ff595e" />
-        <circle class="bulb-2" cx="55" cy="48" r="3.2" fill="#ffca3a" style="color:#ffca3a" />
-        <circle class="bulb-3" cx="29" cy="66" r="3.2" fill="#8ac926" style="color:#8ac926" />
-        <circle class="bulb-1" cx="59" cy="65" r="3.2" fill="#ff595e" style="color:#ff595e" />
-        <circle class="bulb-2" cx="44" cy="76" r="3.4" fill="#6ec6ff" style="color:#6ec6ff" />
-        <circle class="bulb-3" cx="25" cy="84" r="3.2" fill="#ffca3a" style="color:#ffca3a" />
-        <circle class="bulb-1" cx="65" cy="84" r="3.2" fill="#ff9f1c" style="color:#ff9f1c" />
-      </svg>
-    </div>
-
-    <div class="recipient" id="recipientLabel">لـ روز حبش</div>
-    <div class="year-badge" id="yearLabel">٢٠٢٧</div>
-    <p class="subtitle" id="subtitleLabel">في شي إلك... بينفتح أول دقيقة بـ ٢٠٢٧</p>
-
-    <section id="lockedView">
-      <div class="countdown" aria-live="polite">
-        <div class="unit"><span id="days">00</span><small>أيام</small></div>
-        <div class="unit"><span id="hours">00</span><small>ساعات</small></div>
-        <div class="unit"><span id="minutes">00</span><small>دقائق</small></div>
-        <div class="unit"><span id="seconds">00</span><small>ثواني</small></div>
-      </div>
-      <p class="note">تُفتح الرسالة تلقائياً عند وصول الموعد.</p>
-    </section>
-
-    <section class="message-box" id="messageBox"></section>
-
-    <div class="actions-row">
-      <button type="button" class="preview-btn" id="notifyBtn">نبهني عند فتح الرسالة 🔔</button>
-      <button type="button" class="preview-btn" id="previewBtn">اختبار شكل الرسالة (لك فقط)</button>
-    </div>
-  </main>
-
-  <script>
-    const CONFIG = {
-      recipientName: "روز حبش",
-      yearText: "٢٠٢٧",
-      subtitleLocked: "في شي إلك... بينفتح أول دقيقة بـ ٢٠٢٧",
-      unlockAt: "2027-01-01T00:01:00+03:00",
-      secretMessage: [
-        "كل عام وانت بالف خير... صح ما الي بعرفك غير سنتين بس هدول السنتين كانو بالنسبة الي سنيين...",
-        "بتمنالك سنة تكون حلوة ومليانة خير ومحبة لانك مابتستاهلي غير هيك...",
-        "وحابب قلك اني فخور بكل انجاز قد ماكان صغير حققتيه بالسنة الي فاتت وبكل فرحة صنعتيها وبكل ضحكة رسمتيها على وجه طفل...",
-        "وتأكدي اني دائما رح كون فخور بكل انجاز وكل شغلة بتعمليا واني رح كون معك وادعمك دائما باي شي بحياتك...",
-        "ممنون من كل قلبي للايام الي خلتني انحظ برفيقة متل روز..."
-      ].join("\n")
-    };
-
-    window.addEventListener("DOMContentLoaded", () => {
-      const targetTime = new Date(CONFIG.unlockAt).getTime();
-      const recipientLabel = document.getElementById("recipientLabel");
-      const yearLabel = document.getElementById("yearLabel");
-      const subtitleLabel = document.getElementById("subtitleLabel");
-      const lockedView = document.getElementById("lockedView");
-      const messageBox = document.getElementById("messageBox");
-      const previewBtn = document.getElementById("previewBtn");
-      const notifyBtn = document.getElementById("notifyBtn");
-
-      recipientLabel.textContent = `لـ ${CONFIG.recipientName}`;
-      yearLabel.textContent = CONFIG.yearText;
-      subtitleLabel.textContent = CONFIG.subtitleLocked;
-      messageBox.textContent = CONFIG.secretMessage;
-
-      let notified = false;
-      const pad = (n) => String(Math.max(0, n)).padStart(2, "0");
-
-      function triggerBrowserNotification() {
-        if (notified || !("Notification" in window)) return;
-        if (Notification.permission === "granted") {
-          notified = true;
-          try {
-            new Notification(`لـ ${CONFIG.recipientName} — ${CONFIG.yearText}`, {
-              body: "انفتحت الرسالة 🎉 ادخلي شوفيها"
-            });
-          } catch (_) {}
-        }
-      }
-
-      function unlockMessage() {
-        lockedView.style.display = "none";
-        subtitleLabel.textContent = "تم فتح الرسالة 🎉";
-        messageBox.classList.add("unlocked");
-        if (notifyBtn) notifyBtn.style.display = "none";
-        triggerBrowserNotification();
-      }
-
-      function updateCountdown() {
-        const diff = targetTime - Date.now();
-
-        if (Number.isNaN(targetTime)) {
-          subtitleLabel.textContent = "خطأ في صيغة التاريخ داخل CONFIG.unlockAt";
-          return;
-        }
-
-        if (diff <= 0) {
-          unlockMessage();
-          clearInterval(timer);
-          return;
-        }
-
-        document.getElementById("days").textContent = pad(Math.floor(diff / 86400000));
-        document.getElementById("hours").textContent = pad(Math.floor((diff / 3600000) % 24));
-        document.getElementById("minutes").textContent = pad(Math.floor((diff / 60000) % 60));
-        document.getElementById("seconds").textContent = pad(Math.floor((diff / 1000) % 60));
-      }
-
-      if (notifyBtn) {
-        if (!("Notification" in window)) {
-          notifyBtn.textContent = "الإشعارات غير مدعومة بهذا المتصفح";
-          notifyBtn.disabled = true;
-        } else {
-          if (Notification.permission === "granted") {
-            notifyBtn.textContent = "التنبيه مفعّل ✓";
-            notifyBtn.classList.add("active");
-          } else if (Notification.permission === "denied") {
-            notifyBtn.textContent = "الإشعارات محظورة من المتصفح";
-          }
-
-          notifyBtn.addEventListener("click", async () => {
-            if (Notification.permission === "granted") {
-              notifyBtn.textContent = "التنبيه مفعّل ✓";
-              notifyBtn.classList.add("active");
-              return;
-            }
-            try {
-              const permission = await Notification.requestPermission();
-              if (permission === "granted") {
-                notifyBtn.textContent = "التنبيه مفعّل ✓";
-                notifyBtn.classList.add("active");
-              } else {
-                notifyBtn.textContent = "الإشعارات غير مفعّلة";
-              }
-            } catch (_) {
-              notifyBtn.textContent = "تعذر تفعيل الإشعارات";
-            }
-          });
-        }
-      }
-
-      updateCountdown();
-      const timer = setInterval(updateCountdown, 1000);
-
-      if (previewBtn) {
-        previewBtn.addEventListener("click", () => {
-          clearInterval(timer);
-          unlockMessage();
-          previewBtn.style.display = "none";
-        });
-      }
-    });
-  </script>
-</body>
-</html>
+      bottom:
