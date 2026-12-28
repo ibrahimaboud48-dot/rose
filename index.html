@@ -134,7 +134,6 @@
       50% { transform: scale(1.12); opacity: 1; }
     }
 
-    /* طبقة الاحتفال الخفيف عند الفتح */
     .confetti-layer {
       position: fixed;
       inset: 0;
@@ -263,32 +262,6 @@
       min-height: 1.2em;
     }
 
-    body.screenshot-mode .actions-row,
-    body.screenshot-mode .share-box,
-    body.screenshot-mode .status-note {
-      display: none;
-    }
-
-    .exit-shot-btn {
-      display: none;
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 50;
-      background: rgba(11, 22, 34, 0.88);
-      color: var(--gold);
-      border: 1px solid rgba(240, 211, 140, 0.6);
-      border-radius: 999px;
-      padding: 8px 18px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-
-    body.screenshot-mode .exit-shot-btn {
-      display: inline-block;
-    }
-
     @media (max-width: 460px) {
       .rose-sticker {
         width: 84px;
@@ -375,20 +348,18 @@
 
     <div class="share-box" id="shareBox">
       <button type="button" class="preview-btn solid" id="shareStoryBtn">مشاركة كـ ستوري 📤</button>
-      <button type="button" class="preview-btn" id="screenshotModeBtn">وضع لقطة شاشة 📷</button>
+      <button type="button" class="preview-btn" id="saveImageBtn">حفظ كـ صورة 💾</button>
       <button type="button" class="preview-btn" id="copyTextBtn">نسخ النص</button>
-      <button type="button" class="preview-btn" id="audioBtn">تشغيل لحن هادئ 🎵</button>
     </div>
 
     <div class="status-note" id="statusNote" aria-live="polite"></div>
 
     <div class="actions-row">
+      <button type="button" class="preview-btn active" id="audioBtn">كتم الصوت 🔇</button>
       <button type="button" class="preview-btn" id="notifyBtn">نبهني عند فتح الرسالة 🔔</button>
       <button type="button" class="preview-btn" id="previewBtn">اختبار شكل الرسالة (لك فقط)</button>
     </div>
   </main>
-
-  <button type="button" class="exit-shot-btn" id="exitShotBtn">إنهاء وضع لقطة الشاشة</button>
 
   <script>
     const CONFIG = {
@@ -512,6 +483,15 @@
       return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
     }
 
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
     function launchConfetti() {
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const layer = document.getElementById("confettiLayer");
@@ -530,75 +510,70 @@
       setTimeout(() => { layer.innerHTML = ""; }, 5200);
     }
 
-    function typeWriterMessage(el, text, onDone) {
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        el.textContent = text;
-        if (onDone) onDone();
-        return;
-      }
-      el.textContent = "";
-      let idx = 0;
-      const timer = setInterval(() => {
-        el.textContent += text[idx];
-        idx += 1;
-        if (idx >= text.length) {
-          clearInterval(timer);
-          if (onDone) onDone();
-        }
-      }, 28);
-    }
-
-    // لحن هادئ مولّد عبر Web Audio API بدون ملفات خارجية
+    // لحن هادئ يبدأ تلقائياً عند الفتح مع دعم الكتم
     let audioCtx = null;
     let musicInterval = null;
-    let musicPlaying = false;
+    let musicMuted = false;
+    let musicStarted = false;
+    let audioBtnRef = null;
+    let statusNoteRef = null;
 
-    function toggleChimeMusic(btn, statusNote) {
+    function syncAudioButton() {
+      if (!audioBtnRef) return;
+      if (musicMuted) {
+        audioBtnRef.textContent = "تشغيل الصوت 🎵";
+        audioBtnRef.classList.remove("active");
+      } else {
+        audioBtnRef.textContent = "كتم الصوت 🔇";
+        audioBtnRef.classList.add("active");
+      }
+    }
+
+    function startChimeLoop() {
+      if (musicInterval || musicMuted) return;
       const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99];
       let step = 0;
 
-      if (musicPlaying) {
-        clearInterval(musicInterval);
-        musicInterval = null;
-        musicPlaying = false;
-        btn.textContent = "تشغيل لحن هادئ 🎵";
-        btn.classList.remove("active");
-        statusNote.textContent = "تم إيقاف اللحن";
-        return;
-      }
+      const playNote = () => {
+        if (!audioCtx || musicMuted) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(notes[step % notes.length], now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.035, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.75);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.8);
+        step += 1;
+      };
 
+      playNote();
+      musicInterval = setInterval(playNote, 820);
+      musicStarted = true;
+    }
+
+    function stopChimeLoop() {
+      clearInterval(musicInterval);
+      musicInterval = null;
+    }
+
+    async function tryAutoplayMusic() {
+      if (musicMuted) return;
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!audioCtx) audioCtx = new AudioContextClass();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-
-        musicPlaying = true;
-        btn.textContent = "إيقاف اللحن 🔇";
-        btn.classList.add("active");
-        statusNote.textContent = "اللحن الهادئ يعمل 🎵";
-
-        const playNote = () => {
-          if (!audioCtx || !musicPlaying) return;
-          const now = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(notes[step % notes.length], now);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.exponentialRampToValueAtTime(0.035, now + 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.75);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.8);
-          step += 1;
-        };
-
-        playNote();
-        musicInterval = setInterval(playNote, 820);
-      } catch (_) {
-        statusNote.textContent = "تعذر تشغيل الصوت على هذا المتصفح.";
-      }
+        if (audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+        if (audioCtx.state === "running") {
+          startChimeLoop();
+          if (statusNoteRef) statusNoteRef.textContent = "اللحن الهادئ يعمل 🎵";
+        }
+      } catch (_) {}
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -613,14 +588,18 @@
       const previewBtn = document.getElementById("previewBtn");
       const notifyBtn = document.getElementById("notifyBtn");
       const shareStoryBtn = document.getElementById("shareStoryBtn");
-      const screenshotModeBtn = document.getElementById("screenshotModeBtn");
-      const exitShotBtn = document.getElementById("exitShotBtn");
+      const saveImageBtn = document.getElementById("saveImageBtn");
       const copyTextBtn = document.getElementById("copyTextBtn");
       const audioBtn = document.getElementById("audioBtn");
+
+      audioBtnRef = audioBtn;
+      statusNoteRef = statusNote;
+      syncAudioButton();
 
       recipientLabel.textContent = `لـ ${CONFIG.recipientName}`;
       yearLabel.textContent = CONFIG.yearText;
       subtitleLabel.textContent = CONFIG.subtitleLocked;
+      messageBox.textContent = CONFIG.secretMessage;
 
       let notified = false;
       let unlockedOnce = false;
@@ -647,7 +626,7 @@
         shareBox.classList.add("visible");
         if (notifyBtn) notifyBtn.style.display = "none";
         launchConfetti();
-        typeWriterMessage(messageBox, CONFIG.secretMessage);
+        tryAutoplayMusic();
         triggerBrowserNotification();
       }
 
@@ -668,8 +647,28 @@
         document.getElementById("seconds").textContent = pad(Math.floor((diff / 1000) % 60));
       }
 
+      // محاولة تشغيل اللحن عند فتح الرابط، مع fallback عند أول لمسة إذا حظره المتصفح
+      tryAutoplayMusic();
+      const unlockAudioOnFirstGesture = () => {
+        if (!musicStarted && !musicMuted) {
+          tryAutoplayMusic();
+        }
+        document.removeEventListener("pointerdown", unlockAudioOnFirstGesture);
+      };
+      document.addEventListener("pointerdown", unlockAudioOnFirstGesture, { passive: true });
+
       if (audioBtn) {
-        audioBtn.addEventListener("click", () => toggleChimeMusic(audioBtn, statusNote));
+        audioBtn.addEventListener("click", async () => {
+          musicMuted = !musicMuted;
+          syncAudioButton();
+          if (musicMuted) {
+            stopChimeLoop();
+            statusNote.textContent = "تم كتم الصوت";
+          } else {
+            await tryAutoplayMusic();
+            statusNote.textContent = "تم تشغيل الصوت 🎵";
+          }
+        });
       }
 
       if (shareStoryBtn) {
@@ -689,28 +688,25 @@
               return;
             }
 
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "rose-2027-story.png";
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 4000);
-            statusNote.textContent = "تم تحميل صورة الستوري — ارفعها على الستوري مباشرة ✓";
+            downloadBlob(blob, "rose-2027-story.png");
+            statusNote.textContent = "تم حفظ الصورة — ارفعها على الستوري مباشرة ✓";
           } catch (_) {
-            statusNote.textContent = "تعذر إنشاء الصورة؛ جرّب وضع لقطة الشاشة.";
+            statusNote.textContent = "تعذر مشاركة الصورة؛ جرّب زر حفظ كـ صورة.";
           }
         });
       }
 
-      if (screenshotModeBtn) {
-        screenshotModeBtn.addEventListener("click", () => {
-          document.body.classList.add("screenshot-mode");
-        });
-      }
-
-      if (exitShotBtn) {
-        exitShotBtn.addEventListener("click", () => {
-          document.body.classList.remove("screenshot-mode");
+      if (saveImageBtn) {
+        saveImageBtn.addEventListener("click", async () => {
+          statusNote.textContent = "جاري حفظ الصورة...";
+          try {
+            const blob = await buildStoryBlob();
+            if (!blob) throw new Error("blob failed");
+            downloadBlob(blob, "rose-2027-story.png");
+            statusNote.textContent = "تم حفظ الصورة بنجاح ✓";
+          } catch (_) {
+            statusNote.textContent = "تعذر حفظ الصورة على هذا المتصفح.";
+          }
         });
       }
 
