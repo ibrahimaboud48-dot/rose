@@ -62,7 +62,6 @@
       z-index: 1;
     }
 
-    /* ملصق روز الأنمي على زاوية المربع */
     .rose-sticker {
       position: absolute;
       top: -38px;
@@ -80,7 +79,6 @@
       transform: rotate(-4deg) scale(1.05);
     }
 
-    /* حبل أضواء في أعلى البطاقة */
     .string-lights {
       position: absolute;
       top: 0;
@@ -89,7 +87,6 @@
       height: 46px;
     }
 
-    /* حركة سانتا الخفيفة */
     .santa-wrap {
       position: absolute;
       top: 32px;
@@ -104,7 +101,6 @@
       100% { transform: translateX(295px) translateY(0px) rotate(-2deg); }
     }
 
-    /* الشجرة المضيئة في أسفل اليمين */
     .tree-wrap {
       position: absolute;
       bottom: 8px;
@@ -182,6 +178,16 @@
 
     .message-box.unlocked { display: block; }
 
+    .share-box {
+      display: none;
+      margin-top: 14px;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .share-box.visible { display: flex; }
+
     .actions-row {
       display: flex;
       flex-wrap: wrap;
@@ -200,9 +206,49 @@
       cursor: pointer;
     }
 
+    .preview-btn.solid {
+      background: rgba(240, 211, 140, 0.16);
+      color: var(--gold);
+      border-style: solid;
+    }
+
     .preview-btn.active {
       color: var(--gold);
       border-style: solid;
+    }
+
+    .status-note {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--gold);
+      min-height: 1.2em;
+    }
+
+    /* وضع لقطة الشاشة: إخفاء الأزرار المؤقتة */
+    body.screenshot-mode .actions-row,
+    body.screenshot-mode .share-box,
+    body.screenshot-mode .status-note {
+      display: none;
+    }
+
+    .exit-shot-btn {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: rgba(11, 22, 34, 0.88);
+      color: var(--gold);
+      border: 1px solid rgba(240, 211, 140, 0.6);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    body.screenshot-mode .exit-shot-btn {
+      display: inline-block;
     }
 
     @media (max-width: 460px) {
@@ -227,8 +273,7 @@
 </head>
 <body>
   <main class="card">
-    <!-- ارفع صورة روز الأنمي بنفس الاسم rose-sticker.png إلى جذر المستودع -->
-    <img class="rose-sticker" src="rose-sticker.png" alt="ملصق روز" />
+    <img class="rose-sticker" id="roseStickerImg" src="rose-sticker.png" alt="ملصق روز" crossorigin="anonymous" />
 
     <div class="fx-layer" aria-hidden="true">
       <svg class="string-lights" viewBox="0 0 440 46" preserveAspectRatio="none" fill="none">
@@ -288,10 +333,21 @@
 
     <section class="message-box" id="messageBox"></section>
 
+    <div class="share-box" id="shareBox">
+      <button type="button" class="preview-btn solid" id="shareStoryBtn">مشاركة كـ ستوري 📤</button>
+      <button type="button" class="preview-btn" id="screenshotModeBtn">وضع لقطة شاشة 📷</button>
+      <button type="button" class="preview-btn" id="copyTextBtn">نسخ النص</button>
+    </div>
+
+    <div class="status-note" id="statusNote" aria-live="polite"></div>
+
     <div class="actions-row">
       <button type="button" class="preview-btn" id="notifyBtn">نبهني عند فتح الرسالة 🔔</button>
+      <button type="button" class="preview-btn" id="previewBtn">اختبار شكل الرسالة (لك فقط)</button>
     </div>
   </main>
+
+  <button type="button" class="exit-shot-btn" id="exitShotBtn">إنهاء وضع لقطة الشاشة</button>
 
   <script>
     const CONFIG = {
@@ -308,6 +364,114 @@
       ].join("\n")
     };
 
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const paragraphs = text.split("\n");
+      const lines = [];
+      for (const para of paragraphs) {
+        const words = para.split(" ");
+        let current = "";
+        for (const word of words) {
+          const test = current ? `${current} ${word}` : word;
+          if (ctx.measureText(test).width > maxWidth && current) {
+            lines.push(current);
+            current = word;
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+        lines.push("");
+      }
+      if (lines[lines.length - 1] === "") lines.pop();
+      return lines;
+    }
+
+    async function loadImageSafe(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function buildStoryBlob() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext("2d");
+
+      const bgImg = await loadImageSafe("rose.jpg");
+      if (bgImg) {
+        const scale = Math.max(canvas.width / bgImg.width, canvas.height / bgImg.height);
+        const w = bgImg.width * scale;
+        const h = bgImg.height * scale;
+        ctx.drawImage(bgImg, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, "#082922");
+        grad.addColorStop(1, "#0b1622");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      ctx.fillStyle = "rgba(8, 22, 28, 0.58)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // إطار البطاقة في وسط الستوري
+      const boxX = 76;
+      const boxY = 250;
+      const boxW = 928;
+      const boxH = 1410;
+      ctx.fillStyle = "rgba(11, 22, 34, 0.72)";
+      ctx.strokeStyle = "rgba(240, 211, 140, 0.65)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 46);
+      ctx.fill();
+      ctx.stroke();
+
+      const sticker = await loadImageSafe("rose-sticker.png");
+      if (sticker) {
+        ctx.save();
+        ctx.translate(boxX + 35, boxY - 60);
+        ctx.rotate(-0.12);
+        ctx.drawImage(sticker, 0, 0, 230, 310);
+        ctx.restore();
+      }
+
+      ctx.direction = "rtl";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f0d38c";
+      ctx.font = "700 54px system-ui, Tahoma, sans-serif";
+      ctx.fillText(`لـ ${CONFIG.recipientName}`, canvas.width / 2, boxY + 145);
+
+      ctx.font = "800 112px system-ui, Tahoma, sans-serif";
+      ctx.fillText(CONFIG.yearText, canvas.width / 2, boxY + 275);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#f3f6f8";
+      ctx.font = "500 42px system-ui, Tahoma, sans-serif";
+      const lines = wrapCanvasLines(ctx, CONFIG.secretMessage, boxW - 140);
+      let y = boxY + 400;
+      for (const line of lines) {
+        if (line === "") {
+          y += 26;
+          continue;
+        }
+        ctx.fillText(line, boxX + boxW - 70, y);
+        y += 66;
+      }
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#d6e2df";
+      ctx.font = "400 32px system-ui, Tahoma, sans-serif";
+      ctx.fillText("ibrahimaboud48-dot.github.io/rose", canvas.width / 2, boxY + boxH - 64);
+
+      return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       const targetTime = new Date(CONFIG.unlockAt).getTime();
       const recipientLabel = document.getElementById("recipientLabel");
@@ -315,8 +479,14 @@
       const subtitleLabel = document.getElementById("subtitleLabel");
       const lockedView = document.getElementById("lockedView");
       const messageBox = document.getElementById("messageBox");
+      const shareBox = document.getElementById("shareBox");
+      const statusNote = document.getElementById("statusNote");
       const previewBtn = document.getElementById("previewBtn");
       const notifyBtn = document.getElementById("notifyBtn");
+      const shareStoryBtn = document.getElementById("shareStoryBtn");
+      const screenshotModeBtn = document.getElementById("screenshotModeBtn");
+      const exitShotBtn = document.getElementById("exitShotBtn");
+      const copyTextBtn = document.getElementById("copyTextBtn");
 
       recipientLabel.textContent = `لـ ${CONFIG.recipientName}`;
       yearLabel.textContent = CONFIG.yearText;
@@ -342,28 +512,79 @@
         lockedView.style.display = "none";
         subtitleLabel.textContent = "تم فتح الرسالة 🎉";
         messageBox.classList.add("unlocked");
+        shareBox.classList.add("visible");
         if (notifyBtn) notifyBtn.style.display = "none";
         triggerBrowserNotification();
       }
 
       function updateCountdown() {
         const diff = targetTime - Date.now();
-
         if (Number.isNaN(targetTime)) {
           subtitleLabel.textContent = "خطأ في صيغة التاريخ داخل CONFIG.unlockAt";
           return;
         }
-
         if (diff <= 0) {
           unlockMessage();
           clearInterval(timer);
           return;
         }
-
         document.getElementById("days").textContent = pad(Math.floor(diff / 86400000));
         document.getElementById("hours").textContent = pad(Math.floor((diff / 3600000) % 24));
         document.getElementById("minutes").textContent = pad(Math.floor((diff / 60000) % 60));
         document.getElementById("seconds").textContent = pad(Math.floor((diff / 1000) % 60));
+      }
+
+      if (shareStoryBtn) {
+        shareStoryBtn.addEventListener("click", async () => {
+          statusNote.textContent = "جاري تجهيز صورة الستوري...";
+          try {
+            const blob = await buildStoryBlob();
+            if (!blob) throw new Error("blob failed");
+            const file = new File([blob], "rose-2027-story.png", { type: "image/png" });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: `لـ ${CONFIG.recipientName} — ${CONFIG.yearText}`
+              });
+              statusNote.textContent = "تم فتح قائمة المشاركة ✓";
+              return;
+            }
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "rose-2027-story.png";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            statusNote.textContent = "تم تحميل صورة الستوري — ارفعها على الستوري مباشرة ✓";
+          } catch (_) {
+            statusNote.textContent = "تعذر إنشاء الصورة؛ جرّب وضع لقطة الشاشة.";
+          }
+        });
+      }
+
+      if (screenshotModeBtn) {
+        screenshotModeBtn.addEventListener("click", () => {
+          document.body.classList.add("screenshot-mode");
+        });
+      }
+
+      if (exitShotBtn) {
+        exitShotBtn.addEventListener("click", () => {
+          document.body.classList.remove("screenshot-mode");
+        });
+      }
+
+      if (copyTextBtn) {
+        copyTextBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(CONFIG.secretMessage);
+            statusNote.textContent = "تم نسخ نص الرسالة ✓";
+          } catch (_) {
+            statusNote.textContent = "انسخ النص يدوياً من المربع.";
+          }
+        });
       }
 
       if (notifyBtn) {
