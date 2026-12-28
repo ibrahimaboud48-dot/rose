@@ -43,9 +43,69 @@
       background: var(--card);
       border: 1px solid rgba(240, 211, 140, 0.45);
       border-radius: 22px;
-      padding: 34px 24px;
+      padding: 58px 24px 34px;
       text-align: center;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .card > *:not(.fx-layer) {
+      position: relative;
+      z-index: 2;
+    }
+
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* حركة سانتا الخفيفة في أعلى البطاقة */
+    .santa-wrap {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      width: 76px;
+      animation: santaGlide 9s ease-in-out infinite alternate;
+    }
+
+    @keyframes santaGlide {
+      0% {
+        transform: translateX(12px) translateY(0px) rotate(-2deg);
+      }
+      50% {
+        transform: translateX(165px) translateY(-4px) rotate(2deg);
+      }
+      100% {
+        transform: translateX(310px) translateY(0px) rotate(-2deg);
+      }
+    }
+
+    /* الشجرة المضيئة في أسفل اليمين */
+    .tree-wrap {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      width: 68px;
+      opacity: 0.95;
+    }
+
+    .bulb-1 { animation: bulbBlink 1.3s ease-in-out infinite; }
+    .bulb-2 { animation: bulbBlink 1.7s ease-in-out 0.35s infinite; }
+    .bulb-3 { animation: bulbBlink 1.5s ease-in-out 0.7s infinite; }
+    .star-glow {
+      transform-origin: center;
+      animation: starPulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes bulbBlink {
+      0%, 100% { opacity: 0.35; filter: drop-shadow(0 0 0px currentColor); }
+      50% { opacity: 1; filter: drop-shadow(0 0 6px currentColor); }
+    }
+
+    @keyframes starPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.12); opacity: 1; }
     }
 
     .recipient {
@@ -128,13 +188,57 @@
       cursor: pointer;
     }
 
+    @media (max-width: 460px) {
+      @keyframes santaGlide {
+        0% { transform: translateX(8px) translateY(0px) rotate(-2deg); }
+        50% { transform: translateX(120px) translateY(-3px) rotate(2deg); }
+        100% { transform: translateX(235px) translateY(0px) rotate(-2deg); }
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       body { background-attachment: scroll; }
+      .santa-wrap, .bulb-1, .bulb-2, .bulb-3, .star-glow {
+        animation: none;
+      }
     }
   </style>
 </head>
 <body>
   <main class="card">
+    <div class="fx-layer" aria-hidden="true">
+      <!-- سانتا متحرك -->
+      <svg class="santa-wrap" viewBox="0 0 120 70" fill="none">
+        <path d="M10 52 Q36 58 66 50" stroke="#f0d38c" stroke-width="2.5" stroke-linecap="round" />
+        <circle cx="84" cy="34" r="14" fill="#d64045" />
+        <circle cx="84" cy="24" r="7" fill="#ffd6c2" />
+        <path d="M75 21 Q84 8 96 19 Z" fill="#d64045" />
+        <circle cx="97" cy="19" r="3.5" fill="#ffffff" />
+        <circle cx="84" cy="13" r="3.5" fill="#ffffff" />
+        <path d="M78 27 Q84 34 90 27" fill="#ffffff" />
+        <circle cx="82" cy="23" r="1.3" fill="#111" />
+        <circle cx="87" cy="23" r="1.3" fill="#111" />
+        <rect x="74" y="37" width="20" height="4" rx="2" fill="#1e293b" />
+        <rect x="81" y="36.5" width="6" height="5" rx="1" fill="#f0d38c" />
+      </svg>
+
+      <!-- شجرة عيد ميلاد مضيئة -->
+      <svg class="tree-wrap" viewBox="0 0 90 110" fill="none">
+        <rect x="39" y="88" width="12" height="14" rx="2" fill="#7c4a2d" />
+        <polygon points="45,14 22,52 68,52" fill="#156b4f" />
+        <polygon points="45,32 16,70 74,70" fill="#1b825f" />
+        <polygon points="45,50 12,90 78,90" fill="#1f9970" />
+        <polygon class="star-glow" points="45,4 48,11 56,11 50,16 52,23 45,19 38,23 40,16 34,11 42,11" fill="#f0d38c" />
+        <circle class="bulb-1" cx="35" cy="46" r="3.2" fill="#ff595e" style="color:#ff595e" />
+        <circle class="bulb-2" cx="55" cy="48" r="3.2" fill="#ffca3a" style="color:#ffca3a" />
+        <circle class="bulb-3" cx="29" cy="66" r="3.2" fill="#8ac926" style="color:#8ac926" />
+        <circle class="bulb-1" cx="59" cy="65" r="3.2" fill="#ff595e" style="color:#ff595e" />
+        <circle class="bulb-2" cx="44" cy="76" r="3.4" fill="#6ec6ff" style="color:#6ec6ff" />
+        <circle class="bulb-3" cx="25" cy="84" r="3.2" fill="#ffca3a" style="color:#ffca3a" />
+        <circle class="bulb-1" cx="65" cy="84" r="3.2" fill="#ff9f1c" style="color:#ff9f1c" />
+      </svg>
+    </div>
+
     <div class="recipient" id="recipientLabel">لـ روز حبش</div>
     <div class="year-badge" id="yearLabel">٢٠٢٧</div>
     <p class="subtitle" id="subtitleLabel">في شي إلك... بينفتح أول دقيقة بـ ٢٠٢٧</p>
@@ -163,7 +267,8 @@
       secretMessage:
         "كل عام وانت بالف خير... صح ما الي بعرفك غير سنتين بس هدول السنتين كانو بالنسبة الي سنيين...\n" +
         "بتمنالك سنة تكون حلوة ومليانة خير ومحبة لانك مابتستاهلي غير هيك...\n" +
-        "وحابب قلك اني فخور بكل انجاز قد ماكان صغير حققتيه بالسنة الي فاتت وبكل فرحة صنعتيها وبكل ضحكة رسمتيها على وجه طفل وبوعدك كمان اني دائما رح كون فخور بكلشي بتعمليه ورح كون دائما موجود معك حتى ادمك وساعدك باي شي بتحتاجيه ...\n" +
+        "وحابب قلك اني فخور بكل انجاز قد ماكان صغير حققتيه بالسنة الي فاتت وبكل فرحة صنعتيها وبكل ضحكة رسمتيها على وجه طفل...\n" +
+        "وتأكدي اني دائما رح كون فخور بكل انجاز وكل شغلة بتعمليا واني رح كون معك وادعمك دائما باي شي بحياتك...\n" +
         "ممنون من كل قلبي للايام الي خلتني انحظ برفيقة متل روز..."
     };
 
@@ -201,31 +306,3 @@
         if (diff <= 0) {
           unlockMessage();
           clearInterval(timer);
-          return;
-        }
-
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const minutes = Math.floor((diff / (1000 * 60)) % 60);
-        const seconds = Math.floor((diff / 1000) % 60);
-
-        document.getElementById("days").textContent = pad(days);
-        document.getElementById("hours").textContent = pad(hours);
-        document.getElementById("minutes").textContent = pad(minutes);
-        document.getElementById("seconds").textContent = pad(seconds);
-      }
-
-      updateCountdown();
-      const timer = setInterval(updateCountdown, 1000);
-
-      if (previewBtn) {
-        previewBtn.addEventListener("click", () => {
-          clearInterval(timer);
-          unlockMessage();
-          previewBtn.style.display = "none";
-        });
-      }
-    });
-  </script>
-</body>
-</html>
