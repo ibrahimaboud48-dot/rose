@@ -134,6 +134,31 @@
       50% { transform: scale(1.12); opacity: 1; }
     }
 
+    /* طبقة الاحتفال الخفيف عند الفتح */
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 40;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -16px;
+      width: 8px;
+      height: 14px;
+      border-radius: 2px;
+      opacity: 0.95;
+      animation: confettiFall var(--dur, 3.2s) linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+    }
+
     .recipient {
       color: var(--gold);
       font-size: 1.1rem;
@@ -181,9 +206,16 @@
       white-space: pre-line;
       text-align: right;
       text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+      animation: cardGlow 1.6s ease-out;
     }
 
     .message-box.unlocked { display: block; }
+
+    @keyframes cardGlow {
+      0% { box-shadow: 0 0 0 rgba(240, 211, 140, 0); }
+      50% { box-shadow: 0 0 28px rgba(240, 211, 140, 0.45); }
+      100% { box-shadow: 0 0 0 rgba(240, 211, 140, 0); }
+    }
 
     .share-box {
       display: none;
@@ -273,11 +305,13 @@
 
     @media (prefers-reduced-motion: reduce) {
       body { background-attachment: scroll; }
-      .santa-wrap, .bulb-1, .bulb-2, .bulb-3, .star-glow { animation: none; }
+      .santa-wrap, .bulb-1, .bulb-2, .bulb-3, .star-glow, .confetti-piece, .message-box { animation: none; }
     }
   </style>
 </head>
 <body>
+  <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
   <main class="card">
     <img class="rose-sticker" id="roseStickerImg" src="rose-sticker.png" alt="ملصق روز" crossorigin="anonymous" />
 
@@ -343,6 +377,7 @@
       <button type="button" class="preview-btn solid" id="shareStoryBtn">مشاركة كـ ستوري 📤</button>
       <button type="button" class="preview-btn" id="screenshotModeBtn">وضع لقطة شاشة 📷</button>
       <button type="button" class="preview-btn" id="copyTextBtn">نسخ النص</button>
+      <button type="button" class="preview-btn" id="audioBtn">تشغيل لحن هادئ 🎵</button>
     </div>
 
     <div class="status-note" id="statusNote" aria-live="polite"></div>
@@ -477,6 +512,95 @@
       return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
     }
 
+    function launchConfetti() {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const layer = document.getElementById("confettiLayer");
+      if (!layer) return;
+      layer.innerHTML = "";
+      const colors = ["#f0d38c", "#ff595e", "#ffca3a", "#8ac926", "#6ec6ff", "#ffffff"];
+      for (let i = 0; i < 42; i++) {
+        const piece = document.createElement("span");
+        piece.className = "confetti-piece";
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.setProperty("--dur", `${2.5 + Math.random() * 2}s`);
+        piece.style.animationDelay = `${Math.random() * 0.6}s`;
+        layer.appendChild(piece);
+      }
+      setTimeout(() => { layer.innerHTML = ""; }, 5200);
+    }
+
+    function typeWriterMessage(el, text, onDone) {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        el.textContent = text;
+        if (onDone) onDone();
+        return;
+      }
+      el.textContent = "";
+      let idx = 0;
+      const timer = setInterval(() => {
+        el.textContent += text[idx];
+        idx += 1;
+        if (idx >= text.length) {
+          clearInterval(timer);
+          if (onDone) onDone();
+        }
+      }, 28);
+    }
+
+    // لحن هادئ مولّد عبر Web Audio API بدون ملفات خارجية
+    let audioCtx = null;
+    let musicInterval = null;
+    let musicPlaying = false;
+
+    function toggleChimeMusic(btn, statusNote) {
+      const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99];
+      let step = 0;
+
+      if (musicPlaying) {
+        clearInterval(musicInterval);
+        musicInterval = null;
+        musicPlaying = false;
+        btn.textContent = "تشغيل لحن هادئ 🎵";
+        btn.classList.remove("active");
+        statusNote.textContent = "تم إيقاف اللحن";
+        return;
+      }
+
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        musicPlaying = true;
+        btn.textContent = "إيقاف اللحن 🔇";
+        btn.classList.add("active");
+        statusNote.textContent = "اللحن الهادئ يعمل 🎵";
+
+        const playNote = () => {
+          if (!audioCtx || !musicPlaying) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(notes[step % notes.length], now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.035, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.75);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.8);
+          step += 1;
+        };
+
+        playNote();
+        musicInterval = setInterval(playNote, 820);
+      } catch (_) {
+        statusNote.textContent = "تعذر تشغيل الصوت على هذا المتصفح.";
+      }
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       const targetTime = new Date(CONFIG.unlockAt).getTime();
       const recipientLabel = document.getElementById("recipientLabel");
@@ -492,13 +616,14 @@
       const screenshotModeBtn = document.getElementById("screenshotModeBtn");
       const exitShotBtn = document.getElementById("exitShotBtn");
       const copyTextBtn = document.getElementById("copyTextBtn");
+      const audioBtn = document.getElementById("audioBtn");
 
       recipientLabel.textContent = `لـ ${CONFIG.recipientName}`;
       yearLabel.textContent = CONFIG.yearText;
       subtitleLabel.textContent = CONFIG.subtitleLocked;
-      messageBox.textContent = CONFIG.secretMessage;
 
       let notified = false;
+      let unlockedOnce = false;
       const pad = (n) => String(Math.max(0, n)).padStart(2, "0");
 
       function triggerBrowserNotification() {
@@ -514,11 +639,15 @@
       }
 
       function unlockMessage() {
+        if (unlockedOnce) return;
+        unlockedOnce = true;
         lockedView.style.display = "none";
         subtitleLabel.textContent = "تم فتح الرسالة 🎉";
         messageBox.classList.add("unlocked");
         shareBox.classList.add("visible");
         if (notifyBtn) notifyBtn.style.display = "none";
+        launchConfetti();
+        typeWriterMessage(messageBox, CONFIG.secretMessage);
         triggerBrowserNotification();
       }
 
@@ -537,6 +666,10 @@
         document.getElementById("hours").textContent = pad(Math.floor((diff / 3600000) % 24));
         document.getElementById("minutes").textContent = pad(Math.floor((diff / 60000) % 60));
         document.getElementById("seconds").textContent = pad(Math.floor((diff / 1000) % 60));
+      }
+
+      if (audioBtn) {
+        audioBtn.addEventListener("click", () => toggleChimeMusic(audioBtn, statusNote));
       }
 
       if (shareStoryBtn) {
