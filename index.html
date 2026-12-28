@@ -117,6 +117,17 @@
       display: block;
     }
 
+    .preview-btn {
+      margin-top: 16px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px dashed rgba(240, 211, 140, 0.45);
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       body { background-attachment: scroll; }
     }
@@ -139,6 +150,8 @@
     </section>
 
     <section class="message-box" id="messageBox"></section>
+
+    <button type="button" class="preview-btn" id="previewBtn">اختبار شكل الرسالة (لك فقط)</button>
   </main>
 
   <script>
@@ -150,7 +163,7 @@
       secretMessage:
         "كل عام وانت بالف خير... صح ما الي بعرفك غير سنتين بس هدول السنتين كانو بالنسبة الي سنيين...\n" +
         "بتمنالك سنة تكون حلوة ومليانة خير ومحبة لانك مابتستاهلي غير هيك...\n" +
-        " وحابب قلك اني فخور بكل انجاز قد ماكان صغير حققتيه بالسنة الي فاتت وبكل فرحة صنعتيها وبكل ضحكة رسمتيها على وجه طفل...\n" +
+        "وحابب قلك اني فخور بكل انجاز قد ماكان صغير حققتيه بالسنة الي فاتت وبكل فرحة صنعتيها وبكل ضحكة رسمتيها على وجه طفل وبوعدك كمان اني دائما رح كون فخور بكلشي بتعمليه ورح كون دائما موجود معك حتى ادمك وساعدك باي شي بتحتاجيه ...\n" +
         "ممنون من كل قلبي للايام الي خلتني انحظ برفيقة متل روز..."
     };
 
@@ -161,6 +174,7 @@
       const subtitleLabel = document.getElementById("subtitleLabel");
       const lockedView = document.getElementById("lockedView");
       const messageBox = document.getElementById("messageBox");
+      const previewBtn = document.getElementById("previewBtn");
 
       recipientLabel.textContent = `لـ ${CONFIG.recipientName}`;
       yearLabel.textContent = CONFIG.yearText;
@@ -203,6 +217,14 @@
 
       updateCountdown();
       const timer = setInterval(updateCountdown, 1000);
+
+      if (previewBtn) {
+        previewBtn.addEventListener("click", () => {
+          clearInterval(timer);
+          unlockMessage();
+          previewBtn.style.display = "none";
+        });
+      }
     });
   </script>
 </body>
