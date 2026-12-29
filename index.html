@@ -285,6 +285,9 @@
 <body>
   <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
+  <!-- ارفع ملفك الصوتي إلى جذر المستودع بنفس الاسم music.mp3 (أو غيّر المسار في CONFIG.audioSrc) -->
+  <audio id="bgAudio" preload="auto" loop playsinline></audio>
+
   <main class="card">
     <img class="rose-sticker" id="roseStickerImg" src="rose-sticker.png" alt="ملصق روز" crossorigin="anonymous" />
 
@@ -357,6 +360,7 @@
     <div class="actions-row">
       <button type="button" class="preview-btn active" id="audioBtn">كتم الصوت 🔇</button>
       <button type="button" class="preview-btn" id="notifyBtn">نبهني عند فتح الرسالة 🔔</button>
+      <button type="button" class="preview-btn" id="previewBtn">اختبار شكل الرسالة (لك فقط)</button>
     </div>
   </main>
 
@@ -366,6 +370,8 @@
       yearText: "٢٠٢٧",
       subtitleLocked: "في شي إلك... بينفتح أول دقيقة بـ ٢٠٢٧",
       unlockAt: "2027-01-01T00:01:00+03:00",
+      audioSrc: "music.mp3",
+      audioVolume: 0.55,
       secretMessage: [
         "كل عام وانت بالف خير... صح ما الي بعرفك غير سنتين بس هدول السنتين كانو بالنسبة الي سنيين...",
         "بتمنالك سنة تكون حلوة ومليانة خير ومحبة لانك مابتستاهلي غير هيك...",
@@ -509,11 +515,8 @@
       setTimeout(() => { layer.innerHTML = ""; }, 5200);
     }
 
-    // لحن هادئ يبدأ تلقائياً عند الفتح مع دعم الكتم
-    let audioCtx = null;
-    let musicInterval = null;
+    let bgAudio = null;
     let musicMuted = false;
-    let musicStarted = false;
     let audioBtnRef = null;
     let statusNoteRef = null;
 
@@ -528,51 +531,21 @@
       }
     }
 
-    function startChimeLoop() {
-      if (musicInterval || musicMuted) return;
-      const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99];
-      let step = 0;
-
-      const playNote = () => {
-        if (!audioCtx || musicMuted) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(notes[step % notes.length], now);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.035, now + 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.75);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.8);
-        step += 1;
-      };
-
-      playNote();
-      musicInterval = setInterval(playNote, 820);
-      musicStarted = true;
-    }
-
-    function stopChimeLoop() {
-      clearInterval(musicInterval);
-      musicInterval = null;
-    }
-
-    async function tryAutoplayMusic() {
-      if (musicMuted) return;
+    async function tryPlayCustomAudio() {
+      if (!bgAudio || musicMuted) return false;
       try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!audioCtx) audioCtx = new AudioContextClass();
-        if (audioCtx.state === "suspended") {
-          await audioCtx.resume();
-        }
-        if (audioCtx.state === "running") {
-          startChimeLoop();
-          if (statusNoteRef) statusNoteRef.textContent = "اللحن الهادئ يعمل 🎵";
-        }
-      } catch (_) {}
+        bgAudio.volume = CONFIG.audioVolume;
+        await bgAudio.play();
+        if (statusNoteRef) statusNoteRef.textContent = "المقطع الصوتي يعمل 🎵";
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function pauseCustomAudio() {
+      if (!bgAudio) return;
+      bgAudio.pause();
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -591,9 +564,18 @@
       const copyTextBtn = document.getElementById("copyTextBtn");
       const audioBtn = document.getElementById("audioBtn");
 
+      bgAudio = document.getElementById("bgAudio");
+      bgAudio.src = CONFIG.audioSrc;
+
       audioBtnRef = audioBtn;
       statusNoteRef = statusNote;
       syncAudioButton();
+
+      bgAudio.addEventListener("error", () => {
+        if (statusNote) {
+          statusNote.textContent = `تأكد من رفع ${CONFIG.audioSrc} في جذر المستودع.`;
+        }
+      });
 
       recipientLabel.textContent = `لـ ${CONFIG.recipientName}`;
       yearLabel.textContent = CONFIG.yearText;
@@ -625,7 +607,7 @@
         shareBox.classList.add("visible");
         if (notifyBtn) notifyBtn.style.display = "none";
         launchConfetti();
-        tryAutoplayMusic();
+        tryPlayCustomAudio();
         triggerBrowserNotification();
       }
 
@@ -646,11 +628,10 @@
         document.getElementById("seconds").textContent = pad(Math.floor((diff / 1000) % 60));
       }
 
-      // محاولة تشغيل اللحن عند فتح الرابط، مع fallback عند أول لمسة إذا حظره المتصفح
-      tryAutoplayMusic();
+      tryPlayCustomAudio();
       const unlockAudioOnFirstGesture = () => {
-        if (!musicStarted && !musicMuted) {
-          tryAutoplayMusic();
+        if (!musicMuted && bgAudio && bgAudio.paused) {
+          tryPlayCustomAudio();
         }
         document.removeEventListener("pointerdown", unlockAudioOnFirstGesture);
       };
@@ -661,11 +642,11 @@
           musicMuted = !musicMuted;
           syncAudioButton();
           if (musicMuted) {
-            stopChimeLoop();
+            pauseCustomAudio();
             statusNote.textContent = "تم كتم الصوت";
           } else {
-            await tryAutoplayMusic();
-            statusNote.textContent = "تم تشغيل الصوت 🎵";
+            const ok = await tryPlayCustomAudio();
+            statusNote.textContent = ok ? "تم تشغيل الصوت 🎵" : `تعذر تشغيل ${CONFIG.audioSrc}`;
           }
         });
       }
