@@ -1,3 +1,13 @@
+ما في أي مشكلة أبداً! `MPEG` (أو `.mpeg` / `audio/mpeg`) هو نفسه معيار صوت MP3، والمتصفح يشغّله بشكل طبيعي طالما اسم الملف داخل المستودع مطابق تماماً للي مكتوب في `CONFIG.audioSrc`.
+
+### كيف تظبطه فوراً
+
+* **الطريقة الأسهل (بدون تغيير الكود):** غيّر اسم الملف المرفوع في المستودع إلى `music.mp3` (المتصفح يقرأ محتواه كـ `audio/mpeg` عادي).
+* **أو غيّر السطر في `CONFIG`:** خلّيه `audioSrc: "music.mpeg"` إذا رفعته بنفس لاحقة `.mpeg`.
+
+### الكود الكامل لـ `index.html` (محدّث + بدون زر الاختبار)
+
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -285,7 +295,6 @@
 <body>
   <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
-  <!-- ارفع ملفك الصوتي إلى جذر المستودع بنفس الاسم music.mp3 (أو غيّر المسار في CONFIG.audioSrc) -->
   <audio id="bgAudio" preload="auto" loop playsinline></audio>
 
   <main class="card">
@@ -360,7 +369,6 @@
     <div class="actions-row">
       <button type="button" class="preview-btn active" id="audioBtn">كتم الصوت 🔇</button>
       <button type="button" class="preview-btn" id="notifyBtn">نبهني عند فتح الرسالة 🔔</button>
-      <button type="button" class="preview-btn" id="previewBtn">اختبار شكل الرسالة (لك فقط)</button>
     </div>
   </main>
 
@@ -517,6 +525,7 @@
 
     let bgAudio = null;
     let musicMuted = false;
+    let audioLoadFailed = false;
     let audioBtnRef = null;
     let statusNoteRef = null;
 
@@ -531,14 +540,33 @@
       }
     }
 
-    async function tryPlayCustomAudio() {
+    function describeAudioError() {
+      const err = bgAudio && bgAudio.error;
+      if (!err) return `تعذر تحميل ${CONFIG.audioSrc}`;
+      if (err.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED || err.code === MediaError.MEDIA_ERR_NETWORK) {
+        return `الملف ${CONFIG.audioSrc} غير موجود أو غير مدعوم ()`;
+      }
+      return `تعذر تشغيل ${CONFIG.audioSrc} (رمز ${err.code})`;
+    }
+
+    async function tryPlayCustomAudio(manual = false) {
       if (!bgAudio || musicMuted) return false;
       try {
         bgAudio.volume = CONFIG.audioVolume;
         await bgAudio.play();
-        if (statusNoteRef) statusNoteRef.textContent = "المقطع الصوتي يعمل 🎵";
+        audioLoadFailed = false;
+        if (statusNoteRef) statusNoteRef.textContent = "فيي وقت ضعفي 🎵";
         return true;
-      } catch (_) {
+      } catch (err) {
+        if (manual) {
+          if (audioLoadFailed) {
+            if (statusNoteRef) statusNoteRef.textContent = describeAudioError();
+          } else if (err && err.name === "NotAllowedError") {
+            if (statusNoteRef) statusNoteRef.textContent = "اضغط مرة أخرى لتفعيل الصوت في المتصفح";
+          } else {
+            if (statusNoteRef) statusNoteRef.textContent = describeAudioError();
+          }
+        }
         return false;
       }
     }
@@ -557,7 +585,6 @@
       const messageBox = document.getElementById("messageBox");
       const shareBox = document.getElementById("shareBox");
       const statusNote = document.getElementById("statusNote");
-      const previewBtn = document.getElementById("previewBtn");
       const notifyBtn = document.getElementById("notifyBtn");
       const shareStoryBtn = document.getElementById("shareStoryBtn");
       const saveImageBtn = document.getElementById("saveImageBtn");
@@ -572,9 +599,14 @@
       syncAudioButton();
 
       bgAudio.addEventListener("error", () => {
+        audioLoadFailed = true;
         if (statusNote) {
-          statusNote.textContent = `تأكد من رفع ${CONFIG.audioSrc} في جذر المستودع.`;
+          statusNote.textContent = describeAudioError();
         }
+      });
+
+      bgAudio.addEventListener("canplay", () => {
+        audioLoadFailed = false;
       });
 
       recipientLabel.textContent = `لـ ${CONFIG.recipientName}`;
@@ -602,12 +634,12 @@
         if (unlockedOnce) return;
         unlockedOnce = true;
         lockedView.style.display = "none";
-        subtitleLabel.textContent = "تم فتح الرسالة 🎉";
+        subtitleLabel.textContent = " تم فتح الرسالة يا قمرر 🎉";
         messageBox.classList.add("unlocked");
         shareBox.classList.add("visible");
         if (notifyBtn) notifyBtn.style.display = "none";
         launchConfetti();
-        tryPlayCustomAudio();
+        tryPlayCustomAudio(false);
         triggerBrowserNotification();
       }
 
@@ -628,10 +660,10 @@
         document.getElementById("seconds").textContent = pad(Math.floor((diff / 1000) % 60));
       }
 
-      tryPlayCustomAudio();
+      tryPlayCustomAudio(false);
       const unlockAudioOnFirstGesture = () => {
-        if (!musicMuted && bgAudio && bgAudio.paused) {
-          tryPlayCustomAudio();
+        if (!musicMuted && bgAudio && bgAudio.paused && !audioLoadFailed) {
+          tryPlayCustomAudio(false);
         }
         document.removeEventListener("pointerdown", unlockAudioOnFirstGesture);
       };
@@ -643,10 +675,10 @@
           syncAudioButton();
           if (musicMuted) {
             pauseCustomAudio();
-            statusNote.textContent = "تم كتم الصوت";
+            statusNote.textContent = "لييي كتمتي الصووت ؟";
           } else {
-            const ok = await tryPlayCustomAudio();
-            statusNote.textContent = ok ? "تم تشغيل الصوت 🎵" : `تعذر تشغيل ${CONFIG.audioSrc}`;
+            bgAudio.load();
+            await tryPlayCustomAudio(true);
           }
         });
       }
@@ -669,7 +701,7 @@
             }
 
             downloadBlob(blob, "rose-2027-story.png");
-            statusNote.textContent = "تم حفظ الصورة — ارفعها على الستوري مباشرة ✓";
+            statusNote.textContent = "تم حفظ الصورة ✓";
           } catch (_) {
             statusNote.textContent = "تعذر مشاركة الصورة؛ جرّب زر حفظ كـ صورة.";
           }
@@ -736,15 +768,9 @@
 
       updateCountdown();
       const timer = setInterval(updateCountdown, 1000);
-
-      if (previewBtn) {
-        previewBtn.addEventListener("click", () => {
-          clearInterval(timer);
-          unlockMessage();
-          previewBtn.style.display = "none";
-        });
-      }
     });
   </script>
 </body>
 </html>
+
+```
