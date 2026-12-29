@@ -1,13 +1,3 @@
-ما في أي مشكلة أبداً! `MPEG` (أو `.mpeg` / `audio/mpeg`) هو نفسه معيار صوت MP3، والمتصفح يشغّله بشكل طبيعي طالما اسم الملف داخل المستودع مطابق تماماً للي مكتوب في `CONFIG.audioSrc`.
-
-### كيف تظبطه فوراً
-
-* **الطريقة الأسهل (بدون تغيير الكود):** غيّر اسم الملف المرفوع في المستودع إلى `music.mp3` (المتصفح يقرأ محتواه كـ `audio/mpeg` عادي).
-* **أو غيّر السطر في `CONFIG`:** خلّيه `audioSrc: "music.mpeg"` إذا رفعته بنفس لاحقة `.mpeg`.
-
-### الكود الكامل لـ `index.html` (محدّث + بدون زر الاختبار)
-
-```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -378,7 +368,7 @@
       yearText: "٢٠٢٧",
       subtitleLocked: "في شي إلك... بينفتح أول دقيقة بـ ٢٠٢٧",
       unlockAt: "2027-01-01T00:01:00+03:00",
-      audioSrc: "music.mp3",
+      audioSrc: "music.mpeg",
       audioVolume: 0.55,
       secretMessage: [
         "كل عام وانت بالف خير... صح ما الي بعرفك غير سنتين بس هدول السنتين كانو بالنسبة الي سنيين...",
@@ -544,7 +534,7 @@
       const err = bgAudio && bgAudio.error;
       if (!err) return `تعذر تحميل ${CONFIG.audioSrc}`;
       if (err.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED || err.code === MediaError.MEDIA_ERR_NETWORK) {
-        return `الملف ${CONFIG.audioSrc} غير موجود أو غير مدعوم ()`;
+        return `الملف ${CONFIG.audioSrc} غير موجود أو غير مدعوم (تحقق من رفعه في جذر المستودع)`;
       }
       return `تعذر تشغيل ${CONFIG.audioSrc} (رمز ${err.code})`;
     }
@@ -555,7 +545,7 @@
         bgAudio.volume = CONFIG.audioVolume;
         await bgAudio.play();
         audioLoadFailed = false;
-        if (statusNoteRef) statusNoteRef.textContent = "فيي وقت ضعفي 🎵";
+        if (statusNoteRef) statusNoteRef.textContent = "فيي وقت ضعفيي 🎵";
         return true;
       } catch (err) {
         if (manual) {
@@ -624,7 +614,7 @@
           notified = true;
           try {
             new Notification(`لـ ${CONFIG.recipientName} — ${CONFIG.yearText}`, {
-              body: "انفتحت الرسالة 🎉 ادخلي شوفيها"
+              body: " انفتحت الرسالة 🎉 ادخلي شوفيها اذا بتريدي"
             });
           } catch (_) {}
         }
@@ -634,7 +624,7 @@
         if (unlockedOnce) return;
         unlockedOnce = true;
         lockedView.style.display = "none";
-        subtitleLabel.textContent = " تم فتح الرسالة يا قمرر 🎉";
+        subtitleLabel.textContent = "تم فتح الرسالة ياقمررر 🎉";
         messageBox.classList.add("unlocked");
         shareBox.classList.add("visible");
         if (notifyBtn) notifyBtn.style.display = "none";
@@ -675,7 +665,7 @@
           syncAudioButton();
           if (musicMuted) {
             pauseCustomAudio();
-            statusNote.textContent = "لييي كتمتي الصووت ؟";
+            statusNote.textContent = "لي كتمتي الصووت ؟؟";
           } else {
             bgAudio.load();
             await tryPlayCustomAudio(true);
@@ -701,7 +691,7 @@
             }
 
             downloadBlob(blob, "rose-2027-story.png");
-            statusNote.textContent = "تم حفظ الصورة ✓";
+            statusNote.textContent = "تم حفظ الصورة — ارفعها على الستوري مباشرة ✓";
           } catch (_) {
             statusNote.textContent = "تعذر مشاركة الصورة؛ جرّب زر حفظ كـ صورة.";
           }
@@ -772,5 +762,3 @@
   </script>
 </body>
 </html>
-
-```
